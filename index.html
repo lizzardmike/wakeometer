@@ -53,6 +53,11 @@ body:not(.day) #tags button[aria-pressed=true]{background:var(--cream);color:var
 #change{font-size:20px;font-weight:700}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px}
 footer p{font-size:13px;text-align:left}
+#ask{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;border:2px solid currentColor;border-radius:18px;padding:16px}
+#priv{font-size:14px}
+#priv summary{min-height:44px;line-height:44px;cursor:pointer;text-decoration:underline}
+#priv p{font-size:14px;max-width:none}
+#priv button{min-height:44px;text-decoration:underline}
 footer button{text-decoration:underline;min-height:44px;font-size:14px;white-space:nowrap}
 </style>
 </head>
@@ -82,10 +87,12 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
     <div id="tags"></div>
     <button class="main" id="share" data-t="share"></button>
     <div class="row"><button id="save" data-t="save"></button><button id="again" data-t="again"></button></div>
+    <div id="ask" hidden><p class="small" data-t="ask"></p><div class="row"><button id="no" data-t="no"></button><button id="yes" data-t="yes"></button></div></div>
     <p class="small" id="note" role="status"></p>
     <img id="card" alt="" hidden>
   </section>
   <footer id="foot"><p data-t="safe"></p><button id="lang" data-t="other"></button></footer>
+  <details id="priv" hidden><summary data-t="privacy"></summary><p data-t="priv"></p><button id="toggle"></button></details>
 </main>
 <script>
 'use strict';
@@ -99,7 +106,10 @@ nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 seku
  usual:d=>d===0?'Helt som du pleier.':`${Math.abs(d)} poeng ${d>0?'over':'under'} det du pleier.`,
  stat:(d,s)=>`I dag: ${d} %. Dager på rad: ${s}.`,chal:n=>`En venn var ${n} % våken. Slår du det?`,
  beat:(n,w)=>w>0?`Du slo vennen din på ${n} %!`:w<0?`Vennen din vant med ${n} %.`:`Uavgjort på ${n} %!`,
- text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.'},
+ text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.',
+ ask:'Vil du hjelpe oss å gjøre spillet bedre? Si ja, så teller vi med GoatCounter når du starter, fullfører, deler og kommer tilbake dagen etter. Resultatet ditt sendes ikke.',yes:'Ja, tell meg',no:'Nei takk',privacy:'Personvern',
+ priv:'Resultatene dine lagres bare i nettleseren. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, språk og land. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
+ on:'Telling er på. Slå av',off:'Telling er av. Slå på'},
 en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Share result',save:'Save image',again:'Test again',other:'Norsk',
  safe:'A game, not a medical test. Never use it to decide if you are fit to drive.',
  wait:'Wait …',early:'Too soon!',miss:'Fell asleep?',hidden:'The test stopped because you left the page.',
@@ -109,11 +119,17 @@ en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.
  usual:d=>d===0?'Same as your usual.':`${Math.abs(d)} points ${d>0?'above':'below'} your usual.`,
  stat:(d,s)=>`Today: ${d}%. Days in a row: ${s}.`,chal:n=>`A friend was ${n}% awake. Can you beat that?`,
  beat:(n,w)=>w>0?`You beat your friend's ${n}%!`:w<0?`Your friend won with ${n}%.`:`A tie at ${n}%!`,
- text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.'}};
+ text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.',
+ ask:'Want to help improve the game? Say yes and we count, with GoatCounter, when you start, finish, share and come back the next day. Your result is not sent.',yes:'Yes, count me',no:'No thanks',privacy:'Privacy',
+ priv:'Your results stay in this browser. If you agree to counting, we check in your browser whether you played the day before, and send these events: start, finish, share, back the next day, and that you agreed. GoatCounter in Ireland receives them on servers in the EU, and also sees browser type, language and country. They use your IP address to avoid double counting for up to eight hours, without storing it. Wakeometer is responsible: wakeometer@gmail.com.',
+ on:'Counting is on. Turn off',off:'Counting is off. Turn on'}};
 const $=id=>document.getElementById(id);
 // In the private preview the page is framed: no downloads, no share menu, and its address is no use to friends.
 const FRAMED=self!==top;
 const LENGTH=45000,LIMIT=1500;
+// Counting: off until COUNT is set, never in the private preview, and only after the player says yes.
+const COUNT='';
+const COUNTING=!!COUNT&&!FRAMED&&location.protocol==='https:';
 
 // Pure logic
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -130,6 +146,13 @@ const readChallenge=h=>{const m=/^#c=(\d{1,3})$/.exec(h);const n=m?+m[1]:0;retur
 let mem=[];
 function load(){try{const a=JSON.parse(localStorage.getItem('awake.runs')||'[]');mem=Array.isArray(a)?a.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&r.s>=1&&r.s<=100):[]}catch{}return mem}
 function save(a){mem=a.slice(-400);try{localStorage.setItem('awake.runs',JSON.stringify(mem))}catch{}}
+// Choice: null = not asked, 'no', or the date the player said yes
+function choice(){try{return localStorage.getItem('awake.count')}catch{return'no'}}
+function choose(v){try{localStorage.setItem('awake.count',v)}catch{}}
+const agreed=()=>COUNTING&&/^\d{4}-\d\d-\d\d$/.test(choice()||'');
+function send(name){if(agreed())fetch(`${COUNT}?p=${name}&e=true&rnd=${Math.random().toString(36).slice(2)}`,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{})}
+function agree(yes){choose(yes?dayKey():'no');if(yes)send('agreed');counting()}
+function counting(){$('priv').hidden=!COUNTING;$('toggle').textContent=T[lang][agreed()?'on':'off'];$('ask').hidden=!COUNTING||choice()!==null}
 let lang;try{lang=localStorage.getItem('awake.lang')}catch{}
 if(!T[lang])lang=/^(nb|nn|no)/i.test(navigator.language)?'nb':'en';
 
@@ -145,15 +168,15 @@ const NIGHT='#1b1740',CREAM='#fff6dc';
 const eyeOf=id=>$(id).querySelector('.eye');
 
 let G=null,R=null,challenge=readChallenge(location.hash);
-function show(id){for(const s of['home','play','result'])$(s).hidden=s!==id;$('foot').hidden=id==='play';scrollTo(0,0)}
-function words(){const t=T[lang];document.documentElement.lang=lang;document.title='Wakeometer · '+t.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t])}
+function show(id){for(const s of['home','play','result'])$(s).hidden=s!==id;$('foot').hidden=id==='play';$('priv').hidden=id==='play'||!COUNTING;scrollTo(0,0)}
+function words(){const t=T[lang];document.documentElement.lang=lang;document.title='Wakeometer · '+t.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);counting()}
 function home(note=''){words();const t=T[lang],k=dayKey(),runs=load(),today=runs.find(r=>r.d===k);
  document.body.className='';eye(eyeOf('home'),today?today.s/100:.35,CREAM);
  $('chal').hidden=challenge===null;if(challenge!==null)$('chal').textContent=t.chal(challenge);
  $('stat').textContent=note||(today?t.stat(today.s,streak(runs,k)):'');show('home')}
 
 // Game
-function start(){const k=dayKey();G={k,rnd:seeded(k),times:[],early:0,t0:performance.now(),state:'',timer:0};show('play');wait();tick()}
+function start(){const k=dayKey();G={k,rnd:seeded(k),times:[],early:0,t0:performance.now(),state:'',timer:0};show('play');wait();tick();send('start')}
 function tick(){if(!G)return;$('bar').style.transform=`scaleX(${Math.max(0,1-(performance.now()-G.t0)/LENGTH)})`;requestAnimationFrame(tick)}
 function wait(){const g=G,d=1000+g.rnd()*3000;if(performance.now()-g.t0+d>LENGTH)return finish();
  g.state='wait';document.body.className='';eye(eyeOf('play'),0,CREAM);$('msg').textContent=g.times.length||g.early?'':T[lang].wait;g.timer=setTimeout(open,d)}
@@ -166,7 +189,7 @@ function tap(e){if(!G)return;e.preventDefault();
 function finish(){const g=G;G=null;const runs=load(),earlier=runs.filter(r=>r.d===g.k),s=score(g.times,g.early);
  const past={};for(const r of runs)if(r.d!==g.k&&!(r.d in past))past[r.d]=r.s;const p=Object.values(past).slice(-14);
  R={s,times:g.times,early:g.early,k:g.k,tag:null,first:earlier.length?earlier[0].s:null,usual:p.length>=3?s-Math.round(p.reduce((a,b)=>a+b,0)/p.length):null};
- save([...runs,{d:g.k,s}]);result()}
+ save([...runs,{d:g.k,s}]);send('finish');if(agreed()&&!earlier.length&&dayNo(g.k)-dayNo(choice())===1)send('next-day');result()}
 function result(){words();const t=T[lang];document.body.className=R.s>=50?'day':'';eye(eyeOf('result'),R.s/100,R.s>=50?NIGHT:CREAM);
  $('pct').textContent=R.s+(lang==='nb'?' %':'%');$('verdict').textContent=t.v[Math.min(4,Math.floor(R.s/20))];
  $('squares').textContent=R.times.map(square).join('');$('squares').setAttribute('aria-label',t.detail(median(R.times),R.early));$('detail').textContent=t.detail(median(R.times),R.early);
@@ -186,10 +209,11 @@ function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;
  const q=R.times.map(square),h=Math.ceil(q.length/2);w(q.slice(0,h).join(''),1510,60,400);w(q.slice(h).join(''),1590,60,400);w('Wakeometer',1735,84);w(t.title,1815,52,600);
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
-async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}$('note').textContent=await copy(text)?T[lang].copied:T[lang].copyfail}
+async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});send('share');return}catch(e){if(e.name==='AbortError')return}}const ok=await copy(text);if(ok)send('share');$('note').textContent=ok?T[lang].copied:T[lang].copyfail}
 async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});return}const a=document.createElement('a');a.href=u;a.download='wakeometer.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 
 $('start').onclick=start;$('again').onclick=start;$('share').onclick=share;$('save').onclick=saveImage;
+$('yes').onclick=()=>agree(true);$('no').onclick=()=>agree(false);$('toggle').onclick=()=>agree(!agreed());
 $('lang').onclick=()=>{lang=lang==='nb'?'en':'nb';try{localStorage.setItem('awake.lang',lang)}catch{}$('result').hidden?home():result()};
 $('play').addEventListener('pointerdown',tap);
 addEventListener('keydown',e=>{if(G&&!e.repeat&&(e.key===' '||e.key==='Enter'))tap(e)});
