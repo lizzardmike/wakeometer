@@ -108,7 +108,7 @@ nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 seku
  beat:(n,w)=>w>0?`Du slo vennen din på ${n} %!`:w<0?`Vennen din vant med ${n} %.`:`Uavgjort på ${n} %!`,
  text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.',
  ask:'Vil du hjelpe oss å gjøre spillet bedre? Si ja, så teller vi med GoatCounter når du starter, fullfører, deler og kommer tilbake dagen etter. Resultatet ditt sendes ikke.',yes:'Ja, tell meg',no:'Nei takk',privacy:'Personvern',
- priv:'Resultatene dine lagres bare i nettleseren. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, språk og land. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
+ priv:'Resultatene dine lagres bare i nettleseren. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, operativsystem og omtrentlig sted. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
  on:'Telling er på. Slå av',off:'Telling er av. Slå på'},
 en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Share result',save:'Save image',again:'Test again',other:'Norsk',
  safe:'A game, not a medical test. Never use it to decide if you are fit to drive.',
@@ -121,14 +121,14 @@ en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.
  beat:(n,w)=>w>0?`You beat your friend's ${n}%!`:w<0?`Your friend won with ${n}%.`:`A tie at ${n}%!`,
  text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.',
  ask:'Want to help improve the game? Say yes and we count, with GoatCounter, when you start, finish, share and come back the next day. Your result is not sent.',yes:'Yes, count me',no:'No thanks',privacy:'Privacy',
- priv:'Your results stay in this browser. If you agree to counting, we check in your browser whether you played the day before, and send these events: start, finish, share, back the next day, and that you agreed. GoatCounter in Ireland receives them on servers in the EU, and also sees browser type, language and country. They use your IP address to avoid double counting for up to eight hours, without storing it. Wakeometer is responsible: wakeometer@gmail.com.',
+ priv:'Your results stay in this browser. If you agree to counting, we check in your browser whether you played the day before, and send these events: start, finish, share, back the next day, and that you agreed. GoatCounter in Ireland receives them on servers in the EU, and also sees browser type, operating system and approximate location. They use your IP address to avoid double counting for up to eight hours, without storing it. Wakeometer is responsible: wakeometer@gmail.com.',
  on:'Counting is on. Turn off',off:'Counting is off. Turn on'}};
 const $=id=>document.getElementById(id);
 // In the private preview the page is framed: no downloads, no share menu, and its address is no use to friends.
 const FRAMED=self!==top;
 const LENGTH=45000,LIMIT=1500;
-// Counting: off until COUNT is set, never in the private preview, and only after the player says yes.
-const COUNT='';
+// Counting: never in the private preview, and only after the player says yes.
+const COUNT='https://wakeometer.goatcounter.com/count';
 const COUNTING=!!COUNT&&!FRAMED&&location.protocol==='https:';
 
 // Pure logic
