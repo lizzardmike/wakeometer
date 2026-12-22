@@ -16,6 +16,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Wakeometer</title>
+<meta name="claude:search" content="Wakeometer is a 45-second reaction game that asks how awake you are. A large cartoon eye opens at random moments and the player taps as fast as possible, then gets a percentage, coloured squares and a result card. Dark blue when the eye is closed, bright yellow when it opens. In Norwegian and English.">
 <style>
 :root{--night:#1b1740;--sun:#ffd23f;--cream:#fff6dc;--coral:#ff6b4a}
 *{box-sizing:border-box;margin:0}
@@ -23,7 +24,7 @@
 html,body{height:100%}
 body{font-family:ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;background:var(--night);color:var(--cream);-webkit-tap-highlight-color:transparent}
 body.day{background:var(--sun);color:var(--night)}
-main{min-height:100dvh;max-width:480px;margin:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+main{min-height:100dvh;max-width:480px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 .ask{font-size:24px;font-weight:700}
 h1{font-size:clamp(38px,13vw,60px);line-height:1;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
@@ -48,6 +49,7 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 #tags button{min-height:44px;padding:0 15px;border-radius:22px;border:2px solid currentColor;font-size:15px;font-weight:600}
 #tags button[aria-pressed=true]{background:var(--night);color:var(--cream)}
 body:not(.day) #tags button[aria-pressed=true]{background:var(--cream);color:var(--night)}
+#card{width:min(70vw,260px);border-radius:14px;border:2px solid currentColor}
 #change{font-size:20px;font-weight:700}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px}
 footer p{font-size:13px;text-align:left}
@@ -81,6 +83,7 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
     <button class="main" id="share" data-t="share"></button>
     <div class="row"><button id="save" data-t="save"></button><button id="again" data-t="again"></button></div>
     <p class="small" id="note" role="status"></p>
+    <img id="card" alt="" hidden>
   </section>
   <footer id="foot"><p data-t="safe"></p><button id="lang" data-t="other"></button></footer>
 </main>
@@ -96,7 +99,7 @@ nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 seku
  usual:d=>d===0?'Helt som du pleier.':`${Math.abs(d)} poeng ${d>0?'over':'under'} det du pleier.`,
  stat:(d,s)=>`I dag: ${d} %. Dager på rad: ${s}.`,chal:n=>`En venn var ${n} % våken. Slår du det?`,
  beat:(n,w)=>w>0?`Du slo vennen din på ${n} %!`:w<0?`Vennen din vant med ${n} %.`:`Uavgjort på ${n} %!`,
- text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.'},
+ text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.'},
 en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Share result',save:'Save image',again:'Test again',other:'Norsk',
  safe:'A game, not a medical test. Never use it to decide if you are fit to drive.',
  wait:'Wait …',early:'Too soon!',miss:'Fell asleep?',hidden:'The test stopped because you left the page.',
@@ -106,8 +109,10 @@ en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.
  usual:d=>d===0?'Same as your usual.':`${Math.abs(d)} points ${d>0?'above':'below'} your usual.`,
  stat:(d,s)=>`Today: ${d}%. Days in a row: ${s}.`,chal:n=>`A friend was ${n}% awake. Can you beat that?`,
  beat:(n,w)=>w>0?`You beat your friend's ${n}%!`:w<0?`Your friend won with ${n}%.`:`A tie at ${n}%!`,
- text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.'}};
+ text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.'}};
 const $=id=>document.getElementById(id);
+// In the private preview the page is framed: no downloads, no share menu, and its address is no use to friends.
+const FRAMED=self!==top;
 const LENGTH=45000,LIMIT=1500;
 
 // Pure logic
@@ -166,13 +171,13 @@ function result(){words();const t=T[lang];document.body.className=R.s>=50?'day':
  $('pct').textContent=R.s+(lang==='nb'?' %':'%');$('verdict').textContent=t.v[Math.min(4,Math.floor(R.s/20))];
  $('squares').textContent=R.times.map(square).join('');$('squares').setAttribute('aria-label',t.detail(median(R.times),R.early));$('detail').textContent=t.detail(median(R.times),R.early);
  const lines=[];if(challenge!==null)lines.push(t.beat(challenge,R.s-challenge));if(R.first!==null)lines.push(t.change(R.first,R.s));else if(R.usual!==null)lines.push(t.usual(R.usual));
- $('change').hidden=!lines.length;$('change').textContent=lines.join(' ');$('note').textContent='';
+ $('change').hidden=!lines.length;$('change').textContent=lines.join(' ');$('note').textContent='';$('card').hidden=true;
  $('tags').replaceChildren(...t.tags.map((x,i)=>{const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',R.tag===i);b.onclick=()=>{const y=scrollY;R.tag=R.tag===i?null:i;result();scrollTo(0,y);$('tags').children[i].focus({preventScroll:true})};return b}));show('result')}
 
 // Sharing
 const pc=n=>n+(lang==='nb'?' %':'%'),jump=()=>R.first===null?'':`${pc(R.first)} → ${pc(R.s)}`;
 const link=()=>location.href.split('#')[0]+'#c='+R.s;
-function shareText(){const t=T[lang],q=R.times.map(square);return`${R.tag===null?'':t.tags[R.tag]+': '}${t.text(R.s)}\n${jump()?jump()+'\n':''}${q.join('')}\n${link()}`}
+function shareText(){const t=T[lang],q=R.times.map(square);return`${R.tag===null?'':t.tags[R.tag]+': '}${t.text(R.s)}\n${jump()?jump()+'\n':''}${q.join('')}${FRAMED?'':'\n'+link()}`}
 function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),day=R.s>=50,ink=day?NIGHT:CREAM,font='ui-rounded,"Segoe UI",Roboto,sans-serif';
  x.fillStyle=day?'#ffd23f':NIGHT;x.fillRect(0,0,1080,1920);x.save();x.translate(140,330);x.scale(4,4);const p=new Path2D(lid(R.s/100));x.save();x.clip(p);x.fillStyle='#fff';x.fillRect(0,0,200,150);
  for(const[a,b,r,f]of[[100,70,36,'#ff6b4a'],[100,70,18,NIGHT],[112,58,7,'#fff']]){x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()}x.restore();x.strokeStyle=ink;x.lineWidth=8;x.lineJoin=x.lineCap='round';x.stroke(p);x.stroke(new Path2D(lashes(R.s/100)));x.restore();
@@ -181,8 +186,8 @@ function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;
  const q=R.times.map(square),h=Math.ceil(q.length/2);w(q.slice(0,h).join(''),1510,60,400);w(q.slice(h).join(''),1590,60,400);w('Wakeometer',1735,84);w(t.title,1815,52,600);
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
-async function share(){const text=shareText();if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}$('note').textContent=await copy(text)?T[lang].copied:T[lang].copyfail}
-async function saveImage(){const u=URL.createObjectURL(await card()),a=document.createElement('a');a.href=u;a.download='wakeometer.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}$('note').textContent=await copy(text)?T[lang].copied:T[lang].copyfail}
+async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});return}const a=document.createElement('a');a.href=u;a.download='wakeometer.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 
 $('start').onclick=start;$('again').onclick=start;$('share').onclick=share;$('save').onclick=saveImage;
 $('lang').onclick=()=>{lang=lang==='nb'?'en':'nb';try{localStorage.setItem('awake.lang',lang)}catch{}$('result').hidden?home():result()};
