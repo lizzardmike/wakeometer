@@ -126,7 +126,7 @@ en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.
 const $=id=>document.getElementById(id);
 // In the private preview the page is framed: no downloads, no share menu, and its address is no use to friends.
 const FRAMED=self!==top;
-const LENGTH=45000,LIMIT=1500;
+const LENGTH=45000,LIMIT=1500,GUESS=100; // under 100 ms is a lucky guess, not a reaction
 // Counting: never in the private preview, and only after the player says yes.
 const COUNT='https://wakeometer.goatcounter.com/count';
 const COUNTING=!!COUNT&&!FRAMED&&location.protocol==='https:';
@@ -184,8 +184,9 @@ function open(){const g=G;g.state='opening';document.body.className='day';eye(ey
  requestAnimationFrame(()=>{if(G!==g)return;g.shown=performance.now();g.state='open';g.timer=setTimeout(()=>answer(LIMIT),LIMIT)})}
 function answer(ms){clearTimeout(G.timer);G.times.push(ms);G.state='pause';$('msg').textContent=ms>=LIMIT?T[lang].miss:Math.round(ms)+' ms';G.timer=setTimeout(wait,550)}
 function tap(e){if(!G)return;e.preventDefault();
- if(G.state==='open'){const at=e.timeStamp>=G.shown?e.timeStamp:performance.now();answer(Math.min(LIMIT,at-G.shown))}
- else if(G.state==='wait'){clearTimeout(G.timer);G.early++;G.state='pause';$('msg').textContent=T[lang].early;G.timer=setTimeout(wait,900)}}
+ const ms=G.state==='open'?(e.timeStamp>=G.shown?e.timeStamp:performance.now())-G.shown:0;
+ if(ms>=GUESS)answer(Math.min(LIMIT,ms));
+ else if(G.state==='wait'||G.state==='open'){clearTimeout(G.timer);G.early++;G.state='pause';$('msg').textContent=T[lang].early;G.timer=setTimeout(wait,900)}}
 function finish(){const g=G;G=null;const runs=load(),earlier=runs.filter(r=>r.d===g.k),s=score(g.times,g.early);
  const past={};for(const r of runs)if(r.d!==g.k&&!(r.d in past))past[r.d]=r.s;const p=Object.values(past).slice(-14);
  R={s,times:g.times,early:g.early,k:g.k,tag:null,first:earlier.length?earlier[0].s:null,usual:p.length>=3?s-Math.round(p.reduce((a,b)=>a+b,0)/p.length):null};
