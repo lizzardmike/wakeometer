@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Wakeometer</title>
 <meta name="claude:search" content="Wakeometer is a 45-second reaction game that asks how awake you are. A large cartoon eye opens at random moments and the player taps as fast as possible, then gets a percentage, coloured squares and a result card. Dark blue when the eye is closed, bright yellow when it opens. In Norwegian and English.">
 <style>
@@ -103,6 +104,7 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
     <div class="row"><button id="again" data-t="again"></button></div>
     <div id="tags"></div>
     <button class="link" id="save" data-t="save"></button>
+    <button class="link" id="install" data-t="install" hidden></button>
     <div id="ask" hidden><p class="small" data-t="ask"></p><div class="row"><button id="no" data-t="no"></button><button id="yes" data-t="yes"></button></div></div>
     <img id="card" alt="" hidden>
   </section>
@@ -112,7 +114,7 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
 <script>
 'use strict';
 const T={
-nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 sekunder.',start:'Start',share:'Utfordre venner',reply:'Send svaret ditt',pass:'Send listen videre',alone:'Spill uten utfordringen',nick:'Kallenavn (valgfritt)',friend:'En venn',player:i=>`Spiller ${i}`,you:'Du',more:n=>`+ ${n} til`,save:'Lagre bilde',again:'Mål igjen',other:'English',
+nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 sekunder.',start:'Start',share:'Utfordre venner',reply:'Send svaret ditt',pass:'Send listen videre',alone:'Spill uten utfordringen',nick:'Kallenavn (valgfritt)',friend:'En venn',player:i=>`Spiller ${i}`,you:'Du',more:n=>`+ ${n} til`,install:'Legg til som app',ios:'Trykk på del-ikonet i Safari og velg «Legg til på Hjem-skjerm».',save:'Lagre bilde',again:'Mål igjen',other:'English',
  safe:'En lek, ikke en medisinsk test. Bruk den aldri til å avgjøre om du kan kjøre bil.',
  wait:'Vent …',early:'For tidlig!',miss:'Sovnet du?',hidden:'Målingen ble avbrutt fordi du forlot siden.',
  v:['Sover med åpne øyne','Trenger kaffe','Halvvåken','Våken','Lys våken'],
@@ -125,7 +127,7 @@ nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 seku
  ask:'Vil du hjelpe oss å gjøre spillet bedre? Si ja, så teller vi med GoatCounter når du starter, fullfører, deler og kommer tilbake dagen etter. Resultatet ditt sendes ikke.',yes:'Ja, tell meg',no:'Nei takk',privacy:'Personvern',
  priv:'Resultatene dine lagres bare i nettleseren. Utfordrer du venner, ligger kallenavnene og resultatene i selve lenken, og alle som får den kan se dem. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, operativsystem og omtrentlig sted. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
  on:'Telling er på. Slå av',off:'Telling er av. Slå på'},
-en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Challenge friends',reply:'Send your reply',pass:'Pass the list on',alone:'Play without the challenge',nick:'Nickname (optional)',friend:'A friend',player:i=>`Player ${i}`,you:'You',more:n=>`+ ${n} more`,save:'Save image',again:'Test again',other:'Norsk',
+en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Challenge friends',reply:'Send your reply',pass:'Pass the list on',alone:'Play without the challenge',nick:'Nickname (optional)',friend:'A friend',player:i=>`Player ${i}`,you:'You',more:n=>`+ ${n} more`,install:'Add as an app',ios:'Tap the share icon in Safari and choose “Add to Home Screen”.',save:'Save image',again:'Test again',other:'Norsk',
  safe:'A game, not a medical test. Never use it to decide if you are fit to drive.',
  wait:'Wait …',early:'Too soon!',miss:'Fell asleep?',hidden:'The test stopped because you left the page.',
  v:['Asleep with open eyes','Needs coffee','Half awake','Awake','Wide awake'],
@@ -269,6 +271,12 @@ async function share(){if(!room){room={id:code(6),day:R.day,me:null,players:[]};
 const fileName=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`wakeometer-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`};
 async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED||ITCH){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});if(FRAMED)return}const a=document.createElement('a');a.href=u;a.download=fileName();a.click();if(!ITCH)setTimeout(()=>URL.revokeObjectURL(u),5000)}
 
+// Installing is optional: a quiet link after a round, and only where the browser can do it.
+let installer=null;const IOS=/iPhone|iPad/.test(navigator.userAgent)&&navigator.standalone===false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{installer=null;$('install').hidden=true});
+$('install').onclick=async()=>{if(IOS){$('install').textContent=T[lang].ios;return}const e=installer;if(!e)return;installer=null;$('install').hidden=true;e.prompt()};
+if(!FRAMED&&!ITCH){$('install').hidden=!IOS;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 $('start').onclick=start;$('again').onclick=start;$('share').onclick=$('pass').onclick=share;
 $('alone').onclick=()=>{room=null;if(!FRAMED&&!ITCH)history.replaceState(null,'',location.pathname);home()};
 $('name').oninput=()=>{myName=cleanName($('name').value);try{localStorage.setItem('awake.name',myName)}catch{}const m=me();if(m){m.n=myName;keepRoom();list($('rlist'),MAX)}};
