@@ -212,7 +212,9 @@ function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});send('share');return}catch(e){if(e.name==='AbortError')return}}const ok=await copy(text);if(ok)send('share');$('note').textContent=ok?T[lang].copied:T[lang].copyfail}
-async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});return}const a=document.createElement('a');a.href=u;a.download='wakeometer.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+// A new name each time: Chrome on Android stops and asks when the name is already taken.
+const fileName=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`wakeometer-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`};
+async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});return}const a=document.createElement('a');a.href=u;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 
 $('start').onclick=start;$('again').onclick=start;$('share').onclick=share;$('save').onclick=saveImage;
 $('yes').onclick=()=>agree(true);$('no').onclick=()=>agree(false);$('toggle').onclick=()=>agree(!agreed());
