@@ -51,6 +51,15 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 body:not(.day) #tags button[aria-pressed=true]{background:var(--cream);color:var(--night)}
 #card{width:min(70vw,260px);border-radius:14px;border:2px solid currentColor}
 #change{font-size:20px;font-weight:700}
+.list{list-style:none;padding:0;width:100%;max-width:340px;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 16px;border-radius:14px;border:2px solid transparent;font-size:17px;font-weight:600;text-align:left}
+.list li.me{border-color:currentColor}
+.list li.more{justify-content:center;font-size:14px;padding:0}
+.list span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#name{font:inherit;font-size:17px;font-weight:600;color:inherit;background:none;border:2px solid currentColor;border-radius:25px;width:100%;min-height:50px;padding:0 20px;text-align:center}
+#name::placeholder{color:inherit;opacity:.75}
+#name:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.link{text-decoration:underline;min-height:44px;font-size:15px}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px}
 footer p{font-size:13px;text-align:left}
 #ask{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;border:2px solid currentColor;border-radius:18px;padding:16px}
@@ -70,6 +79,9 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
     <p id="chal" class="challenge" hidden></p>
     <p data-t="how"></p>
     <button class="main" id="start" data-t="start"></button>
+    <ol class="list" id="hlist" hidden></ol>
+    <button class="link" id="pass" data-t="pass" hidden></button>
+    <button class="link" id="alone" data-t="alone" hidden></button>
     <p class="small" id="stat"></p>
   </section>
   <section id="play" hidden>
@@ -84,11 +96,14 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
     <div id="squares" role="img"></div>
     <p id="detail" class="small"></p>
     <p id="change" hidden></p>
-    <div id="tags"></div>
-    <button class="main" id="share" data-t="share"></button>
-    <div class="row"><button id="save" data-t="save"></button><button id="again" data-t="again"></button></div>
-    <div id="ask" hidden><p class="small" data-t="ask"></p><div class="row"><button id="no" data-t="no"></button><button id="yes" data-t="yes"></button></div></div>
+    <input id="name" maxlength="12" autocomplete="nickname" autocapitalize="words" enterkeyhint="send" spellcheck="false">
+    <button class="main" id="share"></button>
     <p class="small" id="note" role="status"></p>
+    <ol class="list" id="rlist" hidden></ol>
+    <div class="row"><button id="again" data-t="again"></button></div>
+    <div id="tags"></div>
+    <button class="link" id="save" data-t="save"></button>
+    <div id="ask" hidden><p class="small" data-t="ask"></p><div class="row"><button id="no" data-t="no"></button><button id="yes" data-t="yes"></button></div></div>
     <img id="card" alt="" hidden>
   </section>
   <footer id="foot"><p data-t="safe"></p><button id="lang" data-t="other"></button></footer>
@@ -97,31 +112,31 @@ footer button{text-decoration:underline;min-height:44px;font-size:14px;white-spa
 <script>
 'use strict';
 const T={
-nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 sekunder.',start:'Start',share:'Del resultatet',save:'Lagre bilde',again:'Mål igjen',other:'English',
+nb:{title:'Hvor våken er du?',how:'Trykk når øyet åpner seg. Det tar 45 sekunder.',start:'Start',share:'Utfordre venner',reply:'Send svaret ditt',pass:'Send listen videre',alone:'Spill uten utfordringen',nick:'Kallenavn (valgfritt)',friend:'En venn',player:i=>`Spiller ${i}`,you:'Du',more:n=>`+ ${n} til`,save:'Lagre bilde',again:'Mål igjen',other:'English',
  safe:'En lek, ikke en medisinsk test. Bruk den aldri til å avgjøre om du kan kjøre bil.',
  wait:'Vent …',early:'For tidlig!',miss:'Sovnet du?',hidden:'Målingen ble avbrutt fordi du forlot siden.',
  v:['Sover med åpne øyne','Trenger kaffe','Halvvåken','Våken','Lys våken'],
  tags:['Nettopp våknet','Før kaffe','Etter kaffe','Sent på kvelden'],
  detail:(m,f)=>`Vanlig reaksjon: ${m} ms. For tidlige trykk: ${f}.`,change:(a,b)=>`Tidligere i dag: ${a} %. Nå: ${b} %.`,
  usual:d=>d===0?'Helt som du pleier.':`${Math.abs(d)} poeng ${d>0?'over':'under'} det du pleier.`,
- stat:(d,s)=>`I dag: ${d} %. Dager på rad: ${s}.`,chal:n=>`En venn var ${n} % våken. Slår du det?`,
- beat:(n,w)=>w>0?`Du slo vennen din på ${n} %!`:w<0?`Vennen din vant med ${n} %.`:`Uavgjort på ${n} %!`,
- text:n=>`Jeg er ${n} % våken. Hva med deg?`,copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.',
+ stat:(d,s)=>`I dag: ${d} %. Dager på rad: ${s}.`,chal:(who,n)=>`${who} er ${n} % våken. Slår du det?`,
+ lead:(who,n)=>`${who} leder med ${n} %.`,win:'Du er mest våken!',tie:n=>`Delt ledelse på ${n} %!`,best:'Den beste runden din teller.',
+ text:n=>`Jeg er ${n} % våken. Slå meg:`,plain:n=>`Jeg er ${n} % våken. Hva med deg?`,sent:'Når noen svarer, åpner du lenken deres for å se listen.',copied:'Kopiert. Lim det inn der du vil.',copyfail:'Kunne ikke dele. Ta et skjermbilde i stedet.',hold:'Hold inne på bildet for å lagre det, eller ta et skjermbilde.',
  ask:'Vil du hjelpe oss å gjøre spillet bedre? Si ja, så teller vi med GoatCounter når du starter, fullfører, deler og kommer tilbake dagen etter. Resultatet ditt sendes ikke.',yes:'Ja, tell meg',no:'Nei takk',privacy:'Personvern',
- priv:'Resultatene dine lagres bare i nettleseren. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, operativsystem og omtrentlig sted. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
+ priv:'Resultatene dine lagres bare i nettleseren. Utfordrer du venner, ligger kallenavnene og resultatene i selve lenken, og alle som får den kan se dem. Sier du ja til telling, ser vi i nettleseren om du spilte dagen før, og sender hendelsene start, fullført, delt, tilbake dagen etter og at du sa ja. GoatCounter i Irland tar imot dem på servere i EU, og ser også nettlesertype, operativsystem og omtrentlig sted. De bruker IP-adressen til å unngå dobbelttelling i opptil åtte timer, uten å lagre den. Wakeometer er ansvarlig: wakeometer@gmail.com.',
  on:'Telling er på. Slå av',off:'Telling er av. Slå på'},
-en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Share result',save:'Save image',again:'Test again',other:'Norsk',
+en:{title:'How awake are you?',how:'Tap when the eye opens. It takes 45 seconds.',start:'Start',share:'Challenge friends',reply:'Send your reply',pass:'Pass the list on',alone:'Play without the challenge',nick:'Nickname (optional)',friend:'A friend',player:i=>`Player ${i}`,you:'You',more:n=>`+ ${n} more`,save:'Save image',again:'Test again',other:'Norsk',
  safe:'A game, not a medical test. Never use it to decide if you are fit to drive.',
  wait:'Wait …',early:'Too soon!',miss:'Fell asleep?',hidden:'The test stopped because you left the page.',
  v:['Asleep with open eyes','Needs coffee','Half awake','Awake','Wide awake'],
  tags:['Just woke up','Before coffee','After coffee','Late at night'],
  detail:(m,f)=>`Typical reaction: ${m} ms. Early taps: ${f}.`,change:(a,b)=>`Earlier today: ${a}%. Now: ${b}%.`,
  usual:d=>d===0?'Same as your usual.':`${Math.abs(d)} points ${d>0?'above':'below'} your usual.`,
- stat:(d,s)=>`Today: ${d}%. Days in a row: ${s}.`,chal:n=>`A friend was ${n}% awake. Can you beat that?`,
- beat:(n,w)=>w>0?`You beat your friend's ${n}%!`:w<0?`Your friend won with ${n}%.`:`A tie at ${n}%!`,
- text:n=>`I'm ${n}% awake. How about you?`,copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.',
+ stat:(d,s)=>`Today: ${d}%. Days in a row: ${s}.`,chal:(who,n)=>`${who} is ${n}% awake. Can you beat that?`,
+ lead:(who,n)=>`${who} leads with ${n}%.`,win:'You are the most awake!',tie:n=>`Tied for the lead at ${n}%!`,best:'Your best round counts.',
+ text:n=>`I'm ${n}% awake. Beat me:`,plain:n=>`I'm ${n}% awake. How about you?`,sent:'When someone replies, open their link to see the list.',copied:'Copied. Paste it anywhere.',copyfail:'Could not share. Take a screenshot instead.',hold:'Press and hold the image to save it, or take a screenshot.',
  ask:'Want to help improve the game? Say yes and we count, with GoatCounter, when you start, finish, share and come back the next day. Your result is not sent.',yes:'Yes, count me',no:'No thanks',privacy:'Privacy',
- priv:'Your results stay in this browser. If you agree to counting, we check in your browser whether you played the day before, and send these events: start, finish, share, back the next day, and that you agreed. GoatCounter in Ireland receives them on servers in the EU, and also sees browser type, operating system and approximate location. They use your IP address to avoid double counting for up to eight hours, without storing it. Wakeometer is responsible: wakeometer@gmail.com.',
+ priv:'Your results stay in this browser. If you challenge friends, the nicknames and scores are in the link itself, and anyone who gets it can see them. If you agree to counting, we check in your browser whether you played the day before, and send these events: start, finish, share, back the next day, and that you agreed. GoatCounter in Ireland receives them on servers in the EU, and also sees browser type, operating system and approximate location. They use your IP address to avoid double counting for up to eight hours, without storing it. Wakeometer is responsible: wakeometer@gmail.com.',
  on:'Counting is on. Turn off',off:'Counting is off. Turn on'}};
 const $=id=>document.getElementById(id);
 // In the private preview the page is framed: no downloads, no share menu, and its address is no use to friends.
@@ -135,18 +150,36 @@ const COUNTING=!!COUNT&&!FRAMED&&location.protocol==='https:';
 // Pure logic
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dayNo=k=>Math.round(Date.parse(k+'T00:00Z')/864e5);
-function seeded(key){let a=dayNo(key)*2654435761>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seeded(n){let a=n*2654435761>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // Speed (1/time) rather than time, so one slow tap does not decide everything. The scale is a first guess.
 function score(times,early){const s=times.map(t=>1000/Math.max(t,150));const avg=s.length?s.reduce((a,b)=>a+b,0)/s.length:0;return Math.max(1,Math.min(100,Math.round((avg-1.2)/3*100-early*4)))}
 const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length?Math.round(s.length%2?s[m]:(s[m-1]+s[m])/2):0};
 const square=t=>t<300?'🟩':t<400?'🟨':t<550?'🟧':'🟥';
 function streak(runs,today){const days=new Set(runs.map(r=>dayNo(r.d)));let n=dayNo(today),c=0;if(!days.has(n))n--;while(days.has(n)){c++;n--}return c}
-const readChallenge=h=>{const m=/^#c=(\d{1,3})$/.exec(h);const n=m?+m[1]:0;return n>=1&&n<=100?n:null};
+// A challenge needs no server: the link carries an id, the day that sets the waits, and one line per player.
+// Two links from the same challenge are merged when they meet in one browser. Everything read from a link is untrusted.
+const MAX=20,cleanName=s=>[...String(s).replace(/[\p{C}\p{Z}]+/gu,' ').trim()].slice(0,12).join('').trim();
+const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b&31]).join('');
+function writeRoom(r){const b=new TextEncoder().encode([r.id,r.day,...r.players.map(p=>`${p.p} ${p.s} ${p.n}`)].join('\n'));return'#r='+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function readRoom(h){
+ const old=/^#c=(\d{1,3})\b/.exec(h);if(old)return+old[1]>=1&&+old[1]<=100?{id:code(6),day:dayNo(dayKey()),players:[{p:'old',s:+old[1],n:''}]}:null;
+ const m=/^#r=([\w-]{8,1500})/.exec(h);if(!m)return null;
+ try{const[id,day,...rows]=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))).split('\n');
+  const players=[];for(const x of rows.slice(0,MAX)){const q=/^([a-z0-9]{1,4}) (\d{1,3}) (.*)$/.exec(x);if(q&&+q[2]>=1&&+q[2]<=100&&!players.some(p=>p.p===q[1]))players.push({p:q[1],s:+q[2],n:cleanName(q[3])})}
+  return/^[a-z0-9]{6}$/.test(id)&&/^\d{5}$/.test(day)&&players.length?{id,day:+day,players}:null}catch{return null}}
+function mergePlayers(a,b){const out=a.map(p=>({...p}));for(const q of b){const p=out.find(x=>x.p===q.p);if(p){p.s=Math.max(p.s,q.s);p.n=q.n||p.n}else if(out.length<MAX)out.push({...q})}return out}
 
 // Storage: this browser only
 let mem=[];
 function load(){try{const a=JSON.parse(localStorage.getItem('awake.runs')||'[]');mem=Array.isArray(a)?a.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&r.s>=1&&r.s<=100):[]}catch{}return mem}
 function save(a){mem=a.slice(-400);try{localStorage.setItem('awake.runs',JSON.stringify(mem))}catch{}}
+// Challenges this browser has seen, with which player is "me" in each. Newest last.
+let seen=[];
+function rooms(){try{const a=JSON.parse(localStorage.getItem('awake.rooms')||'[]');if(Array.isArray(a))seen=a.filter(r=>r&&r.id&&Array.isArray(r.players))}catch{}return seen}
+function keepRoom(){seen=[...rooms().filter(r=>r.id!==room.id),room].slice(-20);try{localStorage.setItem('awake.rooms',JSON.stringify(seen))}catch{}if(!FRAMED&&!ITCH)history.replaceState(null,'',writeRoom(room))}
+function openRoom(h){const r=readRoom(h);if(!r)return null;const known=rooms().find(x=>x.id===r.id);if(!known)return{...r,me:null};
+ const mine=known.players.find(p=>p.p===known.me),out={...known,players:mergePlayers(known.players,r.players)};if(mine)out.players.find(p=>p.p===known.me).n=mine.n;return out}
+let myName='';try{myName=cleanName(localStorage.getItem('awake.name')||'')}catch{}
 // Choice: null = not asked, 'no', or the date the player said yes
 function choice(){try{return localStorage.getItem('awake.count')}catch{return'no'}}
 function choose(v){try{localStorage.setItem('awake.count',v)}catch{}}
@@ -169,16 +202,29 @@ function eye(el,o,ink){const id='e'+uid++,paint=(n,c)=>`<linearGradient id="${id
 const NIGHT='#1b1740',CREAM='#fff6dc';
 const eyeOf=id=>$(id).querySelector('.eye');
 
-let G=null,R=null,challenge=readChallenge(location.hash);
+let G=null,R=null,room=openRoom(location.hash);
+const me=()=>room&&room.players.find(p=>p.p===room.me);
+const others=()=>room?room.players.filter(p=>p.p!==room.me):[];
+const nameOf=p=>p.n||(others().filter(x=>!x.n).length>1?T[lang].player(room.players.indexOf(p)+1):T[lang].friend);
+const topOf=a=>a.reduce((x,y)=>y.s>x.s?y:x);
+function join(s){const m=me();if(m)m.s=Math.max(m.s,s);else{let p;do p=code(3);while(room.players.some(x=>x.p===p));room.me=p;
+  if(room.players.length>=MAX)room.players.splice(room.players.indexOf(room.players.reduce((x,y)=>y.s<x.s?y:x)),1);room.players.push({p,s,n:myName})}
+ keepRoom()}
+function standing(){const m=me(),o=others(),t=T[lang];if(!o.length)return'';const b=topOf(o);return!m?t.chal(nameOf(b),b.s):m.s>b.s?t.win:m.s<b.s?t.lead(nameOf(b),b.s):t.tie(b.s)}
+function list(el,limit){const o=others();el.hidden=!o.length;if(!o.length)return;const all=[...room.players].sort((a,b)=>b.s-a.s);
+ const cut=all.slice(0,limit),m=me();if(m&&!cut.includes(m))cut[cut.length-1]=m;
+ el.replaceChildren(...cut.map(p=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),rank=all.findIndex(x=>x.s===p.s)+1,mine=p===m;
+  a.textContent=`${rank}. ${mine?(p.n?`${p.n} (${T[lang].you.toLowerCase()})`:T[lang].you):nameOf(p)}`;b.textContent=pc(p.s);if(mine)li.className='me';li.append(a,b);return li}));
+ if(all.length>cut.length){const li=document.createElement('li');li.className='more';li.textContent=T[lang].more(all.length-cut.length);el.append(li)}}
 function show(id){for(const s of['home','play','result'])$(s).hidden=s!==id;$('foot').hidden=id==='play';$('priv').hidden=id==='play'||!COUNTING;scrollTo(0,0)}
 function words(){const t=T[lang];document.documentElement.lang=lang;document.title='Wakeometer · '+t.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);counting()}
 function home(note=''){words();const t=T[lang],k=dayKey(),runs=load(),today=runs.find(r=>r.d===k);
  document.body.className='';eye(eyeOf('home'),today?today.s/100:.35,CREAM);
- $('chal').hidden=challenge===null;if(challenge!==null)$('chal').textContent=t.chal(challenge);
+ const st=standing();$('chal').hidden=!st;$('chal').textContent=st;list($('hlist'),5);$('hlist').hidden=others().length<(me()?1:2);$('pass').hidden=!me()||!others().length;$('alone').hidden=!room;
  $('stat').textContent=note||(today?t.stat(today.s,streak(runs,k)):'');show('home')}
 
 // Game
-function start(){const k=dayKey();G={k,rnd:seeded(k),times:[],early:0,t0:performance.now(),state:'',timer:0};show('play');wait();tick();send('start')}
+function start(){const k=dayKey();G={k,rnd:seeded(room?room.day:dayNo(k)),day:room?room.day:dayNo(k),times:[],early:0,t0:performance.now(),state:'',timer:0};show('play');wait();tick();send('start')}
 function tick(){if(!G)return;$('bar').style.transform=`scaleX(${Math.max(0,1-(performance.now()-G.t0)/LENGTH)})`;requestAnimationFrame(tick)}
 function wait(){const g=G,d=1000+g.rnd()*3000;if(performance.now()-g.t0+d>LENGTH)return finish();
  g.state='wait';document.body.className='';eye(eyeOf('play'),0,CREAM);$('msg').textContent=g.times.length||g.early?'':T[lang].wait;g.timer=setTimeout(open,d)}
@@ -191,21 +237,22 @@ function tap(e){if(!G)return;e.preventDefault();
  else if(G.state==='wait'||G.state==='open'){clearTimeout(G.timer);G.early++;G.state='pause';$('msg').textContent=T[lang].early;G.timer=setTimeout(wait,900)}}
 function finish(){const g=G;G=null;const runs=load(),earlier=runs.filter(r=>r.d===g.k),s=score(g.times,g.early);
  const past={};for(const r of runs)if(r.d!==g.k&&!(r.d in past))past[r.d]=r.s;const p=Object.values(past).slice(-14);
- R={s,times:g.times,early:g.early,k:g.k,tag:null,first:earlier.length?earlier[0].s:null,usual:p.length>=3?s-Math.round(p.reduce((a,b)=>a+b,0)/p.length):null};
- save([...runs,{d:g.k,s}]);send('finish');if(agreed()&&!earlier.length&&dayNo(g.k)-dayNo(choice())===1)send('next-day');result()}
+ R={s,times:g.times,early:g.early,k:g.k,day:g.day,tag:null,first:earlier.length?earlier[0].s:null,usual:p.length>=3?s-Math.round(p.reduce((a,b)=>a+b,0)/p.length):null};
+ save([...runs,{d:g.k,s}]);if(room)join(s);send('finish');if(agreed()&&!earlier.length&&dayNo(g.k)-dayNo(choice())===1)send('next-day');result()}
 function result(){words();const t=T[lang];document.body.className=R.s>=50?'day':'';eye(eyeOf('result'),R.s/100,R.s>=50?NIGHT:CREAM);
  $('pct').textContent=R.s+(lang==='nb'?' %':'%');$('verdict').textContent=t.v[Math.min(4,Math.floor(R.s/20))];
  $('squares').textContent=R.times.map(square).join('');$('squares').setAttribute('aria-label',t.detail(median(R.times),R.early));$('detail').textContent=t.detail(median(R.times),R.early);
- const lines=[];if(challenge!==null)lines.push(t.beat(challenge,R.s-challenge));if(R.first!==null)lines.push(t.change(R.first,R.s));else if(R.usual!==null)lines.push(t.usual(R.usual));
+ const lines=[],vs=standing();if(vs){lines.push(vs);if(me().s>R.s)lines.push(t.best)}else if(R.first!==null)lines.push(t.change(R.first,R.s));else if(R.usual!==null)lines.push(t.usual(R.usual));
  $('change').hidden=!lines.length;$('change').textContent=lines.join(' ');$('note').textContent='';$('card').hidden=true;
+ list($('rlist'),MAX);$('name').value=myName;$('name').placeholder=t.nick;$('name').setAttribute('aria-label',t.nick);$('share').textContent=vs?t.reply:t.share;
  $('tags').replaceChildren(...t.tags.map((x,i)=>{const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',R.tag===i);b.onclick=()=>{const y=scrollY;R.tag=R.tag===i?null:i;result();scrollTo(0,y);$('tags').children[i].focus({preventScroll:true})};return b}));show('result')}
 
 // Sharing
 const pc=n=>n+(lang==='nb'?' %':'%'),jump=()=>R.first===null?'':`${pc(R.first)} → ${pc(R.s)}`;
 const SITE='lizzardmike.github.io/wakeometer'; // printed on the card, so a picture leads back to the game
 // Leaves out everything after ?, so tracking codes such as fbclid are not passed on to friends.
-const link=()=>(ITCH?'https://'+SITE+'/':location.origin+location.pathname)+'#c='+R.s;
-function shareText(){const t=T[lang],q=R.times.map(square);return`${R.tag===null?'':t.tags[R.tag]+': '}${t.text(R.s)}\n${jump()?jump()+'\n':''}${q.join('')}${FRAMED?'':'\n'+link()}`}
+const link=()=>(ITCH?'https://'+SITE+'/':location.origin+location.pathname)+writeRoom(room);
+function shareText(){const t=T[lang],s=me().s;return FRAMED?t.plain(s):`${t.text(s)}\n${link()}`}
 function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),day=R.s>=50,ink=day?NIGHT:CREAM,font='ui-rounded,"Segoe UI",Roboto,sans-serif';
  x.fillStyle=day?'#ffd23f':NIGHT;x.fillRect(0,0,1080,1920);x.save();x.translate(140,330);x.scale(4,4);const p=new Path2D(lid(R.s/100));x.save();x.clip(p);x.fillStyle='#fff';x.fillRect(0,0,200,150);
  for(const[a,b,r,f]of[[100,70,36,'#ff6b4a'],[100,70,18,NIGHT],[112,58,7,'#fff']]){x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()}x.restore();x.strokeStyle=ink;x.lineWidth=8;x.lineJoin=x.lineCap='round';x.stroke(p);x.stroke(new Path2D(lashes(R.s/100)));x.restore();
@@ -214,18 +261,29 @@ function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;
  const q=R.times.map(square),h=Math.ceil(q.length/2);w(q.slice(0,h).join(''),1400,60,400);w(q.slice(h).join(''),1475,60,400);w('Wakeometer',1600,84);w(t.title,1670,52,600);w(SITE,1750,54,700); // the bottom stays clear for the apps' own buttons
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
-async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});send('share');return}catch(e){if(e.name==='AbortError')return}}const ok=await copy(text);if(ok)send('share');$('note').textContent=ok?T[lang].copied:T[lang].copyfail}
+// The first share turns the round into a challenge. Phones get the share menu; computers copy, which is one step less.
+async function share(){if(!room){room={id:code(6),day:R.day,me:null,players:[]};join(R.s)}
+ const text=shareText(),say=x=>{$('note').textContent=x;if(!$('home').hidden)$('stat').textContent=x};
+ if(navigator.share&&!FRAMED&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});send('share');say(T[lang].sent);return}catch(e){if(e.name==='AbortError')return}}const ok=await copy(text);if(ok)send('share');say(ok?T[lang].copied+(FRAMED?'':' '+T[lang].sent):T[lang].copyfail)}
 // A new name each time: Chrome on Android stops and asks when the name is already taken.
 const fileName=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`wakeometer-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`};
 async function saveImage(){const u=URL.createObjectURL(await card());if(FRAMED||ITCH){$('card').src=u;$('card').hidden=false;$('note').textContent=T[lang].hold;$('card').scrollIntoView({block:'nearest'});if(FRAMED)return}const a=document.createElement('a');a.href=u;a.download=fileName();a.click();if(!ITCH)setTimeout(()=>URL.revokeObjectURL(u),5000)}
 
-$('start').onclick=start;$('again').onclick=start;$('share').onclick=share;$('save').onclick=saveImage;
+$('start').onclick=start;$('again').onclick=start;$('share').onclick=$('pass').onclick=share;
+$('alone').onclick=()=>{room=null;if(!FRAMED&&!ITCH)history.replaceState(null,'',location.pathname);home()};
+$('name').oninput=()=>{myName=cleanName($('name').value);try{localStorage.setItem('awake.name',myName)}catch{}const m=me();if(m){m.n=myName;keepRoom();list($('rlist'),MAX)}};
+// The keyboard's send key shares at once, and the button stays in view above the keyboard.
+$('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('name').blur();share()}};
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===$('name'))$('share').scrollIntoView({block:'nearest'})});
+$('save').onclick=saveImage;
 $('yes').onclick=()=>agree(true);$('no').onclick=()=>agree(false);$('toggle').onclick=()=>agree(!agreed());
 $('lang').onclick=()=>{lang=lang==='nb'?'en':'nb';try{localStorage.setItem('awake.lang',lang)}catch{}$('result').hidden?home():result()};
 $('play').addEventListener('pointerdown',tap);
 addEventListener('keydown',e=>{if(G&&!e.repeat&&(e.key===' '||e.key==='Enter'))tap(e)});
-addEventListener('hashchange',()=>{challenge=readChallenge(location.hash);if(!G)home()});
+addEventListener('hashchange',()=>{if(G){clearTimeout(G.timer);G=null}room=openRoom(location.hash);arrive();home()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G){clearTimeout(G.timer);G=null;home(T[lang].hidden)}});
+function arrive(){if(!room)return;if(others().length){if(room.me)keepRoom()}else{room=null;if(!FRAMED&&!ITCH)history.replaceState(null,'',location.pathname)}} // save replies; a challenge nobody has answered starts afresh
+arrive();
 home();
 </script>
 </body>
