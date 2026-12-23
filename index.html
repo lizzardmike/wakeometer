@@ -202,7 +202,8 @@ function result(){words();const t=T[lang];document.body.className=R.s>=50?'day':
 // Sharing
 const pc=n=>n+(lang==='nb'?' %':'%'),jump=()=>R.first===null?'':`${pc(R.first)} → ${pc(R.s)}`;
 const SITE='lizzardmike.github.io/wakeometer'; // printed on the card, so a picture leads back to the game
-const link=()=>location.href.split('#')[0]+'#c='+R.s;
+// Leaves out everything after ?, so tracking codes such as fbclid are not passed on to friends.
+const link=()=>location.origin+location.pathname+'#c='+R.s;
 function shareText(){const t=T[lang],q=R.times.map(square);return`${R.tag===null?'':t.tags[R.tag]+': '}${t.text(R.s)}\n${jump()?jump()+'\n':''}${q.join('')}${FRAMED?'':'\n'+link()}`}
 function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),day=R.s>=50,ink=day?NIGHT:CREAM,font='ui-rounded,"Segoe UI",Roboto,sans-serif';
  x.fillStyle=day?'#ffd23f':NIGHT;x.fillRect(0,0,1080,1920);x.save();x.translate(140,330);x.scale(4,4);const p=new Path2D(lid(R.s/100));x.save();x.clip(p);x.fillStyle='#fff';x.fillRect(0,0,200,150);
