@@ -200,14 +200,15 @@ function result(){words();const t=T[lang];document.body.className=R.s>=50?'day':
 
 // Sharing
 const pc=n=>n+(lang==='nb'?' %':'%'),jump=()=>R.first===null?'':`${pc(R.first)} → ${pc(R.s)}`;
+const SITE='lizzardmike.github.io/wakeometer'; // printed on the card, so a picture leads back to the game
 const link=()=>location.href.split('#')[0]+'#c='+R.s;
 function shareText(){const t=T[lang],q=R.times.map(square);return`${R.tag===null?'':t.tags[R.tag]+': '}${t.text(R.s)}\n${jump()?jump()+'\n':''}${q.join('')}${FRAMED?'':'\n'+link()}`}
 function card(){const t=T[lang],c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),day=R.s>=50,ink=day?NIGHT:CREAM,font='ui-rounded,"Segoe UI",Roboto,sans-serif';
  x.fillStyle=day?'#ffd23f':NIGHT;x.fillRect(0,0,1080,1920);x.save();x.translate(140,330);x.scale(4,4);const p=new Path2D(lid(R.s/100));x.save();x.clip(p);x.fillStyle='#fff';x.fillRect(0,0,200,150);
  for(const[a,b,r,f]of[[100,70,36,'#ff6b4a'],[100,70,18,NIGHT],[112,58,7,'#fff']]){x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()}x.restore();x.strokeStyle=ink;x.lineWidth=8;x.lineJoin=x.lineCap='round';x.stroke(p);x.stroke(new Path2D(lashes(R.s/100)));x.restore();
  x.fillStyle=ink;x.textAlign='center';const w=(s,y,z,b=800)=>{x.font=`${b} ${z}px ${font}`;x.fillText(s,540,y,960)};
- if(R.tag!==null)w(t.tags[R.tag],250,72,700);if(jump())w(jump(),950,96);w(pc(R.s),1250,330);w(t.v[Math.min(4,Math.floor(R.s/20))],1380,76,700);
- const q=R.times.map(square),h=Math.ceil(q.length/2);w(q.slice(0,h).join(''),1510,60,400);w(q.slice(h).join(''),1590,60,400);w('Wakeometer',1735,84);w(t.title,1815,52,600);
+ if(R.tag!==null)w(t.tags[R.tag],250,72,700);if(jump())w(jump(),866,96);w(pc(R.s),1180,330);w(t.v[Math.min(4,Math.floor(R.s/20))],1292,76,700);
+ const q=R.times.map(square),h=Math.ceil(q.length/2);w(q.slice(0,h).join(''),1400,60,400);w(q.slice(h).join(''),1475,60,400);w('Wakeometer',1600,84);w(t.title,1670,52,600);w(SITE,1750,54,700); // the bottom stays clear for the apps' own buttons
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 async function share(){const text=shareText();if(navigator.share&&!FRAMED){try{await navigator.share({text});send('share');return}catch(e){if(e.name==='AbortError')return}}const ok=await copy(text);if(ok)send('share');$('note').textContent=ok?T[lang].copied:T[lang].copyfail}
