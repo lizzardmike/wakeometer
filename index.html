@@ -162,8 +162,9 @@ const top_=o=>o<=0?124:44-o*62;
 const lid=o=>`M8 78 Q100 ${top_(o)} 192 78 Q100 124 8 78 Z`;
 const lashes=o=>[.2,.4,.6,.8].map(k=>{const x=8+184*k,y=78+2*k*(1-k)*(top_(o)-78),d=o<=0?1:-1;return`M${x} ${y}L${x+(k-.5)*30} ${y+d*19}`}).join('');
 let uid=0;
-function eye(el,o,ink){const id='e'+uid++;
- el.innerHTML=`<clipPath id="${id}"><path d="${lid(o)}"/></clipPath><g clip-path="url(#${id})"><rect width="200" height="150" fill="#fff"/><circle cx="100" cy="70" r="36" fill="#ff6b4a"/><circle cx="100" cy="70" r="18" fill="#1b1740"/><circle cx="112" cy="58" r="7" fill="#fff"/></g><g fill="none" stroke="${ink}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="${lid(o)}"/><path d="${lashes(o)}"/></g>`}
+// Samsung Internet recolours plain fills in dark mode, whatever the page asks for. It leaves gradients on shapes under about 80 px alone, so the eye is painted with one-colour gradients and the white in small tiles.
+function eye(el,o,ink){const id='e'+uid++,paint=(n,c)=>`<linearGradient id="${id+n}"><stop stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`,f=n=>`fill="url(#${id+n})"`;
+ el.innerHTML=`<defs>${paint('w','#fff')+paint('i','#ff6b4a')+paint('p',NIGHT)}</defs><clipPath id="${id}"><path d="${lid(o)}"/></clipPath><g clip-path="url(#${id})">${Array.from({length:20},(_,i)=>`<rect x="${i%5*40}" y="${(i/5|0)*38}" width="41" height="39" ${f('w')}/>`).join('')}<circle cx="100" cy="70" r="36" ${f('i')}/><circle cx="100" cy="70" r="18" ${f('p')}/><circle cx="112" cy="58" r="7" ${f('w')}/></g><g fill="none" stroke="${ink}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="${lid(o)}"/><path d="${lashes(o)}"/></g>`}
 const NIGHT='#1b1740',CREAM='#fff6dc';
 const eyeOf=id=>$(id).querySelector('.eye');
 
